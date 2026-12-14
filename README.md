@@ -4,6 +4,8 @@ A JARVIS-style personal AI assistant: always-on, voice-first, multimodal, with l
 
 **Status:** Phase 0 + Phase 1 implemented (scaffold, event bus, config/logging, text agent with tool calling, 5 core tools, tests, CI). Later phases have clean interfaces and service boundaries ready for expansion.
 
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fashish-kr09%2FAstra-Voice-Bot&project-name=astra-voice-bot&env=ASTRA_ANTHROPIC_API_KEY&envDescription=Claude%20API%20key%20for%20Astra%20chat)
+
 ## Architecture
 
 ```mermaid
