@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Env/secrets
+.env
+.env.*
+!.env.example
+
+# Astra data
+.astra/
+backend/.astra/
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Vercel
+.vercel/
+.vercel
+
+# OS/IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,83 @@
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel
+
+from astra.bus.events import ChatResponse
+from astra.services.runtime import Runtime
+
+router = APIRouter()
+
+
+class ChatIn(BaseModel):
+    text: str
+    session_id: str | None = None
+    user_name: str | None = None
+    confirmed: bool = False
+
+
+@router.post("/chat", response_model=ChatResponse)
+async def chat(body: ChatIn) -> ChatResponse:
+    runtime: Runtime = router.runtime  # type: ignore[attr-defined]
+    session_id = body.session_id or runtime.new_session_id()
+    try:
+        result = await runtime.orchestrator.handle(
+            body.text,
+            session_id=session_id,
+            user_name=body.user_name,
+            confirmed=body.confirmed,
+        )
+    except Exception as e:  # noqa: BLE001
+        raise HTTPException(status_code=500, detail=str(e)) from e
+
+    return ChatResponse(
+        session_id=result.session_id,
+        text=result.text,
+        tool_calls=[_to_tool_exec(tc) for tc in result.tool_calls],
+        model=result.model,
+        latency_ms=result.latency_ms,
+    )
+
+
+@router.websocket("/ws/chat")
+async def chat_ws(ws: WebSocket) -> None:
+    runtime: Runtime = router.runtime  # type: ignore[attr-defined]
+    await ws.accept()
+    session_id = runtime.new_session_id()
+    try:
+        while True:
+            data = await ws.receive_json()
+            text = str(data.get("text", "")).strip()
+            if not text:
+                await ws.send_json({"type": "error", "error": "text is required"})
+                continue
+            session_id = str(data.get("session_id") or session_id)
+            confirmed = bool(data.get("confirmed", False))
+            await ws.send_json({"type": "status", "state": "thinking", "session_id": session_id})
+            try:
+                result = await runtime.orchestrator.handle(
+                    text,
+                    session_id=session_id,
+                    confirmed=confirmed,
+                )
+                await ws.send_json(
+                    {
+                        "type": "response",
+                        "session_id": result.session_id,
+                        "text": result.text,
+                        "tool_calls": result.tool_calls,
+                        "model": result.model,
+                        "latency_ms": result.latency_ms,
+                    }
+                )
+            except Exception as e:  # noqa: BLE001
+                await ws.send_json({"type": "error", "error": str(e), "session_id": session_id})
+    except WebSocketDisconnect:
+        return
+
+
+def _to_tool_exec(tc: dict[str, Any]) -> Any:
+    # ChatResponse expects ToolExecutionResult models; pydantic will coerce dicts.
+    return tc

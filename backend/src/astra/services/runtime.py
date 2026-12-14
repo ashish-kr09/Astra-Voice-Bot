@@ -1,0 +1,94 @@
+from __future__ import annotations
+
+from uuid import uuid4
+
+from astra.bus.memory_bus import MemoryBus
+from astra.bus.redis_bus import RedisBus
+from astra.config import Settings, get_settings
+from astra.core.audit import AuditLog
+from astra.core.orchestrator import Orchestrator
+from astra.core.permissions import PermissionManager
+from astra.llm.anthropic_provider import AnthropicProvider
+from astra.llm.ollama_provider import OllamaProvider
+from astra.logging import setup_logging
+from astra.memory.short_term import ShortTermMemory
+from astra.tools.builtin.notes import NotesTool
+from astra.tools.builtin.open_app import OpenAppTool
+from astra.tools.builtin.reminders import RemindersTool
+from astra.tools.builtin.time_tool import TimeTool
+from astra.tools.builtin.web_search import WebSearchTool
+from astra.tools.executor import ToolExecutor
+from astra.tools.registry import ToolRegistry
+
+
+class Runtime:
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+        self.settings.ensure_data_dir()
+
+        # Bus
+        self.bus: MemoryBus | RedisBus
+        if settings.bus_backend == "redis":
+            self.bus = RedisBus(settings.redis_url)
+        else:
+            self.bus = MemoryBus()
+
+        # Core components
+        self.memory = ShortTermMemory(max_messages=40)
+        self.audit = AuditLog(settings.data_dir / "audit.log")
+        self.permissions = PermissionManager(
+            require_confirmation_for_destructive=settings.require_confirmation_for_destructive
+        )
+
+        # Tools
+        self.tool_registry = ToolRegistry()
+        self.tool_registry.register_many(
+            [
+                TimeTool(),
+                WebSearchTool(searxng_url=settings.searxng_url),
+                OpenAppTool(),
+                NotesTool(),
+                RemindersTool(),
+            ]
+        )
+        self.tool_executor = ToolExecutor(self.tool_registry, self.permissions, self.audit)
+
+        # LLM provider
+        self.provider = self._build_provider(settings)
+
+        # Orchestrator
+        self.orchestrator = Orchestrator(
+            settings=settings,
+            provider=self.provider,
+            tools=self.tool_executor,
+            memory=self.memory,
+            bus=self.bus,  # type: ignore[arg-type]
+        )
+
+    def _build_provider(self, settings: Settings):
+        if settings.llm_provider == "ollama":
+            return OllamaProvider(
+                base_url=settings.ollama_base_url,
+                default_model=settings.ollama_model,
+                timeout_seconds=settings.llm_timeout_seconds,
+            )
+        # Default to Anthropic. Key may be empty in local/dev; calls will fail clearly.
+        return AnthropicProvider(
+            api_key=settings.anthropic_api_key,
+            default_model=settings.anthropic_model,
+            timeout_seconds=settings.llm_timeout_seconds,
+        )
+
+    def new_session_id(self) -> str:
+        return str(uuid4())
+
+    async def close(self) -> None:
+        close = getattr(self.bus, "close", None)
+        if close is not None:
+            await close()
+
+
+def build_runtime() -> Runtime:
+    settings = get_settings()
+    setup_logging(settings)
+    return Runtime(settings)

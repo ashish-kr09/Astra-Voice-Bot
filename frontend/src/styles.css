@@ -1,0 +1,56 @@
+:root {
+  --bg: #0b0f14;
+  --bg2: #121922;
+  --panel: #151d28;
+  --panel2: #0f1620;
+  --line: #243142;
+  --text: #e8eef6;
+  --muted: #93a4b8;
+  --accent: #6ee7c8;
+  --accent2: #7cc7ff;
+  --danger: #ff8a8a;
+  --radius: 14px;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: radial-gradient(1200px 500px at 20% -10%, #163042 0%, transparent 60%), var(--bg); color: var(--text); }
+#root { min-height: 100vh; }
+.app { max-width: 1280px; margin: 0 auto; padding: 24px; min-height: 100vh; display: flex; flex-direction: column; gap: 16px; }
+.status-bar { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; background: rgba(21, 29, 40, 0.8); border: 1px solid var(--line); border-radius: var(--radius); backdrop-filter: blur(8px); }
+.brand { display: flex; align-items: center; gap: 14px; }
+.brand-name { font-size: 20px; font-weight: 700; letter-spacing: 0.4px; }
+.brand-sub { color: var(--muted); font-size: 13px; }
+.status-meta { display: flex; gap: 8px; flex-wrap: wrap; }
+.pill { font-size: 12px; color: var(--muted); border: 1px solid var(--line); padding: 6px 10px; border-radius: 999px; background: #0d141d; }
+.orb { width: 42px; height: 42px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #bfffea, #43c9a4 35%, #143a3a 70%, #0a1218 100%); box-shadow: 0 0 0 2px #1b3f3a, 0 0 30px rgba(110, 231, 200, 0.35); }
+.orb-idle { animation: pulse 3s ease-in-out infinite; }
+@keyframes pulse { 0%,100% { box-shadow: 0 0 0 2px #1b3f3a, 0 0 20px rgba(110,231,200,0.25);} 50% { box-shadow: 0 0 0 2px #24544d, 0 0 36px rgba(110,231,200,0.45);} }
+.layout { display: grid; grid-template-columns: 1.8fr 1fr; gap: 16px; min-height: 0; flex: 1; }
+.chat-panel, .side-panel { background: rgba(21, 29, 40, 0.82); border: 1px solid var(--line); border-radius: var(--radius); min-height: 0; }
+.chat-panel { display: flex; flex-direction: column; padding: 16px; }
+.messages { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 12px; padding: 4px; min-height: 420px; }
+.msg { padding: 12px 14px; border-radius: 12px; max-width: 88%; }
+.msg-user { align-self: flex-end; background: #1a2a3d; border: 1px solid #2a425f; }
+.msg-assistant { align-self: flex-start; background: #111925; border: 1px solid #223146; }
+.msg-role { font-size: 11px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
+.msg-text { white-space: pre-wrap; line-height: 1.5; font-size: 14px; }
+.composer { display: flex; gap: 10px; margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
+.composer input { flex: 1; background: #0c131c; color: var(--text); border: 1px solid #2a3a50; border-radius: 10px; padding: 12px 14px; font-size: 14px; outline: none; }
+.composer input:focus { border-color: #3f6d8f; }
+.composer button { background: linear-gradient(180deg, #2a7a67, #1f5f52); color: white; border: 1px solid #3ca58a; padding: 0 18px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+.composer button:disabled { opacity: 0.5; cursor: default; }
+.side-panel { padding: 16px; overflow: auto; }
+.side-panel h3 { margin: 0 0 12px 0; font-size: 14px; color: #d7e4f3; }
+.tool-feed { display: flex; flex-direction: column; gap: 8px; }
+.tool-item { padding: 10px; border-radius: 10px; background: #0f1620; border: 1px solid #223146; }
+.tool-item.ok { border-color: #23483f; }
+.tool-item.err { border-color: #5a2f35; }
+.tool-name { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; color: #bfe9ff; }
+.tool-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.tool-error { margin-top: 6px; font-size: 12px; color: #ffb0b0; white-space: pre-wrap; }
+.muted { color: var(--muted); }
+.small { font-size: 12px; line-height: 1.5; }
+.error-banner { margin-top: 10px; padding: 10px 12px; background: #3a1d22; border: 1px solid #6a303a; color: #ffd2d2; border-radius: 10px; font-size: 13px; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .messages { min-height: 300px; } .msg { max-width: 100%; } .status-bar { flex-direction: column; align-items: flex-start; gap: 10px; } }

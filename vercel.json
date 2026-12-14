@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm install --prefix frontend",
+  "buildCommand": "npm run build --prefix frontend",
+  "outputDirectory": "frontend/dist",
+  "functions": {
+    "api/**/*.py": {
+      "includeFiles": ["backend/src/**"],
+      "excludeFiles": "{backend/tests/**,**/__pycache__/**,**/*.pyc,frontend/node_modules/**,frontend/dist/**,.git/**}"
+    }
+  },
+  "rewrites": [
+    { "source": "/api", "destination": "/api/index" },
+    { "source": "/api/:path*", "destination": "/api/index" },
+    { "source": "/:path((?!api/|assets/|favicon.ico).*)", "destination": "/index.html" }
+  ]
+}

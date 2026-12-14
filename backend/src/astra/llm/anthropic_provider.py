@@ -1,0 +1,102 @@
+from __future__ import annotations
+
+from typing import Any
+
+from anthropic import AsyncAnthropic
+
+from astra.llm.types import LLMResponse, Message, ToolCall, ToolSpec
+
+
+class AnthropicProvider:
+    name = "anthropic"
+
+    def __init__(self, api_key: str, default_model: str, timeout_seconds: float = 60.0) -> None:
+        self._client = AsyncAnthropic(api_key=api_key, timeout=timeout_seconds)
+        self._default_model = default_model
+
+    async def complete(
+        self,
+        messages: list[Message],
+        tools: list[ToolSpec] | None = None,
+        *,
+        model: str | None = None,
+        temperature: float = 0.2,
+        max_tokens: int = 1024,
+    ) -> LLMResponse:
+        system_parts: list[str] = []
+        converted: list[dict[str, Any]] = []
+        for msg in messages:
+            if msg.role == "system":
+                if msg.content:
+                    system_parts.append(msg.content)
+                continue
+            if msg.role == "user":
+                converted.append({"role": "user", "content": msg.content or ""})
+                continue
+            if msg.role == "assistant":
+                content: list[dict[str, Any]] = []
+                if msg.content:
+                    content.append({"type": "text", "text": msg.content})
+                for tc in msg.tool_calls:
+                    content.append(
+                        {
+                            "type": "tool_use",
+                            "id": tc.id,
+                            "name": tc.name,
+                            "input": tc.arguments,
+                        }
+                    )
+                converted.append({"role": "assistant", "content": content or msg.content or ""})
+                continue
+            if msg.role == "tool":
+                converted.append(
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "tool_result",
+                                "tool_use_id": msg.tool_call_id or "",
+                                "content": msg.content or "",
+                            }
+                        ],
+                    }
+                )
+
+        kwargs: dict[str, Any] = {
+            "model": model or self._default_model,
+            "max_tokens": max_tokens,
+            "temperature": temperature,
+            "messages": converted,
+        }
+        if system_parts:
+            kwargs["system"] = "\n\n".join(system_parts)
+        if tools:
+            kwargs["tools"] = [
+                {
+                    "name": t.name,
+                    "description": t.description,
+                    "input_schema": t.parameters,
+                }
+                for t in tools
+            ]
+
+        resp = await self._client.messages.create(**kwargs)
+
+        text_parts: list[str] = []
+        tool_calls: list[ToolCall] = []
+        for block in resp.content:
+            if block.type == "text":
+                text_parts.append(block.text)
+            elif block.type == "tool_use":
+                args = block.input if isinstance(block.input, dict) else {}
+                tool_calls.append(ToolCall(id=block.id, name=block.name, arguments=args))
+
+        usage = getattr(resp, "usage", None)
+        return LLMResponse(
+            text="\n".join(text_parts).strip() or None,
+            tool_calls=tool_calls,
+            model=resp.model,
+            raw=resp,
+            input_tokens=getattr(usage, "input_tokens", None),
+            output_tokens=getattr(usage, "output_tokens", None),
+        )
