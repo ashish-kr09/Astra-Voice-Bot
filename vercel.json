@@ -6,7 +6,7 @@
   "outputDirectory": "frontend/dist",
   "functions": {
     "api/**/*.py": {
-      "includeFiles": ["backend/src/**"],
+      "includeFiles": "backend/src/**",
       "excludeFiles": "{backend/tests/**,**/__pycache__/**,**/*.pyc,frontend/node_modules/**,frontend/dist/**,.git/**}"
     }
   },
