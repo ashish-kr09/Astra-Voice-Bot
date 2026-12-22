@@ -24,6 +24,8 @@ Two implementations ship in Phase 0:
 3. `Orchestrator.handle()`:
    - publishes `brain.request`
    - appends user message to short-term memory
+   - detects the message language offline (`detect_language`) and adds same-language guidance
+     (or a pinned `ASTRA_REPLY_LANGUAGE`), including Hinglish and script-based detection
    - builds the system prompt from the configured persona (`ASTRA_PERSONA_TONE`,
      `ASTRA_PERSONA_INSTRUCTIONS`) and appends profile, conversation, and document recall within
      `ASTRA_CONTEXT_TOKEN_BUDGET` (labelled as untrusted reference data)
@@ -32,6 +34,7 @@ Two implementations ship in Phase 0:
    - sums reported `input_tokens` / `output_tokens` across tool-calling steps
    - if tool calls: executes each via `ToolExecutor`, appends `tool` messages, loops until final text
    - consolidates the turn into long-term memory and profile facts
+   - returns detected `language` / `language_name` alongside token usage
    - publishes `brain.response`
 4. `ToolExecutor`:
    - checks permission tier
@@ -45,7 +48,8 @@ Two implementations ship in Phase 0:
 |---|---|---|
 | 0 | Scaffold, config, logging, event bus, CI, Docker, Makefile | Complete |
 | 1 | Text agent, tool calling, 5 tools, REST + WS API, React dashboard, tests + evals | Complete |
-| 2 | Memory service (SQLite vector/profile/RAG/consolidation), token accounting, persona controls | Complete; serverless deployments use ephemeral `/tmp` storage |
+| 2 | Memory service (SQLite vector/profile/RAG/consolidation), token accounting, persona controls, multilingual language detection + same-language replies | Complete; serverless deployments use ephemeral `/tmp` storage |
+| 3 | Voice pipeline (wake word, VAD, STT, TTS, streaming, barge-in) | Interfaces present; adapters in Phase 3 |
 | 3 | Voice pipeline | Interfaces present; adapters in Phase 3 |
 | 4 | Desktop overlay + full dashboard | Web dashboard foundation present |
 | 5 | Gmail/Calendar/Spotify, vision, proactive | Interfaces present |

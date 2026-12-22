@@ -41,6 +41,8 @@ async def chat(body: ChatIn) -> ChatResponse:
         input_tokens=result.input_tokens,
         output_tokens=result.output_tokens,
         total_tokens=result.total_tokens,
+        language=result.language,
+        language_name=result.language_name,
     )
 
 
@@ -76,6 +78,8 @@ async def chat_ws(ws: WebSocket) -> None:
                         "input_tokens": result.input_tokens,
                         "output_tokens": result.output_tokens,
                         "total_tokens": result.total_tokens,
+                        "language": result.language,
+                        "language_name": result.language_name,
                     }
                 )
             except Exception as e:  # noqa: BLE001

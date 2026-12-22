@@ -28,5 +28,9 @@
   {"id": "open_5", "text": "open the browser to https://example.com", "expected_tools": ["open_app"]},
   {"id": "note_6", "text": "list all notes", "expected_tools": ["notes"]},
   {"id": "rem_6", "text": "create a timer for 2 minutes saying tea is ready", "expected_tools": ["reminders"]},
-  {"id": "time_4", "text": "what day is it today", "expected_tools": ["get_time"]}
+  {"id": "time_4", "text": "what day is it today", "expected_tools": ["get_time"]},
+  {"id": "lang_hi_1", "text": "नमस्ते, आप कौन हैं?", "expected_tools": [], "expected_language": "hi"},
+  {"id": "lang_hinglish_1", "text": "bhai kaise ho, sab theek?", "expected_tools": [], "expected_language": "hi-Latn"},
+  {"id": "lang_es_1", "text": "hola, ¿cómo estás?", "expected_tools": [], "expected_language": "es"},
+  {"id": "lang_zh_1", "text": "你好，你是谁？", "expected_tools": [], "expected_language": "zh"}
 ]

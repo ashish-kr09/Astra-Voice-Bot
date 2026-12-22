@@ -197,3 +197,22 @@ async def test_persona_customization_and_context_budget(tmp_path) -> None:
     # Context stays inside the configured token budget.
     context = system.split("Retrieved context", 1)[1]
     assert Orchestrator._estimate_tokens(context) <= settings.context_token_budget
+
+
+@pytest.mark.asyncio
+async def test_orchestrator_multilingual_response(tmp_path) -> None:
+    settings = Settings(ASTRA_DATA_DIR=tmp_path / ".astra")
+    provider = FakeProvider([LLMResponse(text="Namaste!", tool_calls=[], model="fake")])
+    orch = Orchestrator(
+        settings,
+        provider,
+        ToolExecutor(ToolRegistry(), PermissionManager(), AuditLog(tmp_path / "audit.log")),
+        ShortTermMemory(),
+    )
+
+    result = await orch.handle("bhai kaise ho, sab theek?", session_id="s1")
+    assert result.language == "hi-Latn"
+    assert result.language_name == "Hinglish (Romanized Hindi)"
+    system = next(m.content for m in provider.calls[0]["messages"] if m.role == "system")
+    assert "Language: The user's message is in Hinglish" in system
+    assert "Reply in natural Hinglish" in system

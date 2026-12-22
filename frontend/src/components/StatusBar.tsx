@@ -13,6 +13,7 @@ export function StatusBar() {
   const privacy = settings?.privacy_mode ? 'on' : 'off'
   const maxTokens = settings?.llm_max_tokens
   const tone = settings?.persona_tone as string | undefined
+  const replyLanguage = (settings?.reply_language as string) || 'auto'
 
   return (
     <div className="status-bar">
@@ -27,6 +28,7 @@ export function StatusBar() {
         <span className="pill">model: {model}</span>
         <span className="pill">max tokens: {typeof maxTokens === 'number' ? maxTokens : '—'}</span>
         {tone ? <span className="pill">tone: {tone}</span> : null}
+        <span className="pill">language: {replyLanguage}</span>
         <span className="pill">privacy: {privacy}</span>
       </div>
     </div>

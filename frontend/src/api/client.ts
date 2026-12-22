@@ -17,6 +17,8 @@ export type ChatResponse = {
   input_tokens?: number | null
   output_tokens?: number | null
   total_tokens?: number | null
+  language?: string
+  language_name?: string
 }
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? ''

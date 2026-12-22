@@ -24,6 +24,7 @@ async def get_settings() -> dict[str, object]:
         "context_token_budget": s.context_token_budget,
         "persona_tone": s.persona_tone,
         "persona_instructions": s.persona_instructions,
+        "reply_language": s.reply_language,
         "memory_enabled": s.memory_enabled,
         "rag_enabled": s.rag_enabled,
     }

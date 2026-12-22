@@ -2,7 +2,7 @@
 
 A JARVIS-style personal AI assistant: always-on, voice-first, multimodal, with long-term memory, tool use, and the ability to take real actions on your computer and online services.
 
-**Status:** Phase 0, Phase 1, and Phase 2 implemented (scaffold, event bus, config/logging, text agent with tool calling, 5 core tools, token accounting and persona controls, durable vector memory, user profile, document RAG, consolidation, tests, CI). Later phases have clean interfaces and service boundaries ready for expansion.
+**Status:** Phase 0, Phase 1, and Phase 2 implemented (scaffold, event bus, config/logging, text agent with tool calling, 5 core tools, token accounting and persona controls, multilingual auto-detection and same-language replies, durable vector memory, user profile, document RAG, consolidation, tests, CI). Later phases have clean interfaces and service boundaries ready for expansion.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fashish-kr09%2FAstra-Voice-Bot&project-name=astra-voice-bot&env=ASTRA_ANTHROPIC_API_KEY&envDescription=Claude%20API%20key%20for%20Astra%20chat)
 
@@ -126,6 +126,7 @@ Voice bot/
       core/
         __init__.py
         orchestrator.py        # agent loop, planner, routing
+        language.py            # offline language detection + reply guidance
         persona.py             # system prompt / persona
         permissions.py         # tiered permission checks
         audit.py               # tool-call audit log
@@ -175,6 +176,7 @@ Voice bot/
           __init__.py
           chat.py              # chat + streaming WS
           health.py
+          languages.py
           tools.py
           memory.py
           settings.py
@@ -232,6 +234,13 @@ Voice bot/
 - **AI persona modifications:** `ASTRA_PERSONA_TONE` (`calm`, `concise`, `warm`, `formal`,
   `technical`, `witty`) and `ASTRA_PERSONA_INSTRUCTIONS` (up to 2000 chars) customize the system
   prompt without editing code.
+- **Multilingual conversation (auto-detect):** `backend/src/astra/core/language.py` detects the
+  language of every message offline (Unicode scripts + compact lexicon scoring), including
+  English, Hindi, Hinglish (Romanized Hindi), Spanish, French, German, Arabic, Chinese, Japanese,
+  and 20+ more. Astra is instructed to reply in the user's language, switch languages when they
+  do, and express English tool/output data in that language. `ASTRA_REPLY_LANGUAGE=auto` is the
+  default; set a code (e.g. `hi`, `es`) to pin responses to one language. Chat responses include
+  `language` and `language_name`, shown on assistant messages in the dashboard.
 
 Memory API endpoints:
 
@@ -244,7 +253,9 @@ Memory API endpoints:
 | `GET`/`PUT`/`DELETE` | `/api/memory/profile` | Manage durable profile facts |
 | `GET`/`POST`/`DELETE` | `/api/memory/documents` | List, ingest (`/text` or `/ingest`), delete documents |
 | `POST` | `/api/memory/consolidate` | Consolidate buffered turns and prune stale memories |
-| `GET` | `/api/settings` | Inspect active model, token limits, tone, and memory flags |
+| `GET` | `/api/settings` | Inspect active model, token limits, tone, reply language, and memory flags |
+| `GET` | `/api/languages` | List supported languages and current reply-language mode |
+| `POST` | `/api/languages/detect` | Detect the language of a sample `{"text": "..."}` |
 
 ## Setup
 
@@ -303,6 +314,7 @@ FastAPI backend as a native Python ASGI serverless function at `/api/*`.
    - `ASTRA_ANTHROPIC_FAST_MODEL`
    - `ASTRA_LLM_TEMPERATURE` / `ASTRA_LLM_MAX_TOKENS` / `ASTRA_CONTEXT_TOKEN_BUDGET`
    - `ASTRA_PERSONA_TONE` / `ASTRA_PERSONA_INSTRUCTIONS`
+   - `ASTRA_REPLY_LANGUAGE` (default `auto`)
    - `ASTRA_LOG_LEVEL`
 6. Click **Deploy**.
 
@@ -335,6 +347,7 @@ See `.env.example`. Key settings:
 - `ASTRA_OLLAMA_BASE_URL` / `ASTRA_OLLAMA_MODEL` - local fallback
 - `ASTRA_LLM_TEMPERATURE` / `ASTRA_LLM_MAX_TOKENS` / `ASTRA_CONTEXT_TOKEN_BUDGET` - token behavior
 - `ASTRA_PERSONA_TONE` / `ASTRA_PERSONA_INSTRUCTIONS` - AI persona/behavior customization
+- `ASTRA_REPLY_LANGUAGE` - `auto` (match the user's language) or a supported language code
 - `ASTRA_MEMORY_ENABLED` / `ASTRA_CONSOLIDATION_ENABLED` / `ASTRA_RAG_ENABLED`
 - `ASTRA_MEMORY_TOP_K` / `ASTRA_RAG_TOP_K` / `ASTRA_RAG_CHUNK_SIZE` / `ASTRA_RAG_CHUNK_OVERLAP`
 - `ASTRA_PRIVACY_MODE` - disables cloud calls and mic
@@ -343,7 +356,7 @@ See `.env.example`. Key settings:
 ## Phase roadmap
 - [x] Phase 0: repo scaffold, config, event bus, logging, CI
 - [x] Phase 1: text-only agent with tool calling + 5 core tools
-- [x] Phase 2: memory (short-term, long-term vector, profile), document RAG, consolidation, token accounting, persona controls
+- [x] Phase 2: memory (short-term, long-term vector, profile), document RAG, consolidation, token accounting, persona controls, multilingual auto-detect and same-language replies
 - [ ] Phase 3: voice pipeline (wake word, VAD, STT, TTS, streaming, barge-in)
 - [ ] Phase 4: desktop UI with orb visualizer and dashboard
 - [ ] Phase 5: Gmail/Calendar/Spotify plugins, vision, proactive engine

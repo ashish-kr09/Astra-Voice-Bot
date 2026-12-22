@@ -113,3 +113,7 @@ async def test_eval_command(case: dict, tmp_path: Path) -> None:
         assert expected in called, f"expected {expected} in {called} for {case['id']}"
     if not case["expected_tools"]:
         assert called == []
+    if "expected_language" in case:
+        assert result.language == case["expected_language"], (
+            f"expected language {case['expected_language']} got {result.language} for {case['id']}"
+        )

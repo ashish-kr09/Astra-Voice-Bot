@@ -73,6 +73,8 @@ class ChatResponse(BaseModel):
     input_tokens: int | None = None
     output_tokens: int | None = None
     total_tokens: int | None = None
+    language: str = "en"
+    language_name: str = "English"
 
 
 Role = Literal["system", "user", "assistant", "tool"]

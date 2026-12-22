@@ -29,6 +29,25 @@ Open http://localhost:5173.
 7. "List my reminders." -> `reminders`
 8. "Hello, who are you?" -> no tools, persona response
 
+## Multilingual demo
+
+Astra detects the language of each message and replies in the same language (including Hinglish):
+
+1. "नमस्ते, तुम कौन हो?" -> `language: hi`, Hindi reply
+2. "bhai kaise ho, sab theek?" -> `language: hi-Latn`, Hinglish reply
+3. "hola, ¿cómo estás?" -> `language: es`, Spanish reply
+4. "你好，你是谁？" -> `language: zh`, Chinese reply
+5. "what time is it?" -> `language: en`, English reply with `get_time`
+
+Pin replies to one language with `ASTRA_REPLY_LANGUAGE=hi` (or `es`, `en`, ...); leave it as
+`auto` to follow the user's language. Inspect detection with:
+
+```bash
+curl -s http://localhost:8000/api/languages/detect \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"bhai kaise ho?"}'
+```
+
 ## Safety demo
 
 Use a destructive tool (added in later phases) to see confirmation flow:

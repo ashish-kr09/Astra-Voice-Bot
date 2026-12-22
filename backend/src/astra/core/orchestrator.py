@@ -9,6 +9,7 @@ from typing import Any
 from astra.bus.events import BRAIN_REQUEST, BRAIN_RESPONSE, Event
 from astra.bus.memory_bus import MemoryBus
 from astra.config import Settings
+from astra.core.language import detect_language, language_guidance
 from astra.core.persona import build_system_prompt
 from astra.core.router import ModelRouter
 from astra.llm.base import LLMProvider
@@ -34,6 +35,8 @@ class OrchestratorResult:
     input_tokens: int | None = None
     output_tokens: int | None = None
     total_tokens: int | None = None
+    language: str = "en"
+    language_name: str = "English"
 
 
 class Orchestrator:
@@ -152,11 +155,17 @@ class Orchestrator:
     ) -> OrchestratorResult:
         start = time.perf_counter()
         user = user_name or self.settings.user_name
-        await self._publish(BRAIN_REQUEST, session_id, {"text": text})
+        detection = detect_language(text)
+        await self._publish(
+            BRAIN_REQUEST,
+            session_id,
+            {"text": text, "language": detection.language},
+        )
 
         self.memory.add(session_id, Message(role="user", content=text))
 
         system = build_system_prompt(self.settings)
+        system += "\n\n" + language_guidance(detection, self.settings.reply_language)
         try:
             memory_context = await self._memory_context(text)
         except Exception:
@@ -244,7 +253,9 @@ class Orchestrator:
                     await self._remember_turn(session_id, text, final_text)
                     latency_ms = (time.perf_counter() - start) * 1000
                     await self._publish(
-                        BRAIN_RESPONSE, session_id, {"text": final_text, "model": model}
+                        BRAIN_RESPONSE,
+                        session_id,
+                        {"text": final_text, "model": model, "language": detection.language},
                     )
                     return OrchestratorResult(
                         session_id=session_id,
@@ -255,6 +266,8 @@ class Orchestrator:
                         input_tokens=input_tokens if saw_usage else None,
                         output_tokens=output_tokens if saw_usage else None,
                         total_tokens=(input_tokens + output_tokens) if saw_usage else None,
+                        language=detection.language,
+                        language_name=detection.name,
                     )
         else:
             final_text = "I hit the maximum number of tool steps for this request. Please try a narrower ask."
@@ -265,7 +278,12 @@ class Orchestrator:
         await self._publish(
             BRAIN_RESPONSE,
             session_id,
-            {"text": final_text, "model": model, "latency_ms": latency_ms},
+            {
+                "text": final_text,
+                "model": model,
+                "latency_ms": latency_ms,
+                "language": detection.language,
+            },
         )
         log.info(
             "brain_response",
@@ -280,6 +298,8 @@ class Orchestrator:
             input_tokens=input_tokens if saw_usage else None,
             output_tokens=output_tokens if saw_usage else None,
             total_tokens=(input_tokens + output_tokens) if saw_usage else None,
+            language=detection.language,
+            language_name=detection.name,
         )
 
     async def _publish(self, event_type: str, session_id: str, payload: dict[str, Any]) -> None:

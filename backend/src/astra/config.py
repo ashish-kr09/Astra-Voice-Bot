@@ -3,8 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+from astra.core.language import SUPPORTED_LANGUAGES
 
 
 class Settings(BaseSettings):
@@ -60,6 +62,14 @@ class Settings(BaseSettings):
     persona_instructions: str = Field(
         default="", max_length=2000, alias="ASTRA_PERSONA_INSTRUCTIONS"
     )
+    reply_language: str = Field(default="auto", alias="ASTRA_REPLY_LANGUAGE")
+
+    @field_validator("reply_language")
+    @classmethod
+    def _validate_reply_language(cls, value: str) -> str:
+        if value != "auto" and value not in SUPPORTED_LANGUAGES:
+            raise ValueError("ASTRA_REPLY_LANGUAGE must be 'auto' or a supported language code")
+        return value
 
     # Bus
     bus_backend: Literal["memory", "redis"] = Field(default="memory", alias="ASTRA_BUS_BACKEND")
