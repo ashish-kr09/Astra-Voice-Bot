@@ -312,6 +312,7 @@ FastAPI backend as a native Python ASGI serverless function at `/api/*`.
    - `ASTRA_USER_NAME` — default `User`
    - `ASTRA_ANTHROPIC_MODEL`
    - `ASTRA_ANTHROPIC_FAST_MODEL`
+   - `ASTRA_LLM_PROVIDER` / `ASTRA_OPENAI_BASE_URL` / `ASTRA_OPENAI_API_KEY` / `ASTRA_OPENAI_MODEL` / `ASTRA_FALLBACK_PROVIDER`
    - `ASTRA_LLM_TEMPERATURE` / `ASTRA_LLM_MAX_TOKENS` / `ASTRA_CONTEXT_TOKEN_BUDGET`
    - `ASTRA_PERSONA_TONE` / `ASTRA_PERSONA_INSTRUCTIONS`
    - `ASTRA_REPLY_LANGUAGE` (default `auto`)
@@ -330,15 +331,27 @@ vercel --prod
 
 ### Troubleshooting authentication errors
 
-If chat returns `401 Invalid bearer token (path: /v1/messages)`:
-1. Confirm `ASTRA_ANTHROPIC_API_KEY` is set to a valid, active key from
-   [console.anthropic.com](https://console.anthropic.com) and starts with `sk-ant-`.
-2. On Vercel: **Project Settings → Environment Variables**, update the key, then **Redeploy**
-   (environment changes do not apply to existing deployments).
-3. Locally: copy `.env.example` to `.env` in the repository root and set the key there, then
-   restart `uvicorn`.
-4. If using an Anthropic-compatible gateway instead of Anthropic directly, set
-   `ASTRA_ANTHROPIC_BASE_URL` to that gateway's URL.
+`401 Invalid bearer token (path: /v1/messages)` means the LLM provider rejected the credential
+Astra sent. Check, in order:
+
+1. **Variable name:** Astra accepts either `ASTRA_ANTHROPIC_API_KEY` or the standard
+   `ANTHROPIC_API_KEY`. Setting a different name (e.g. `API_KEY`) will send no key.
+2. **Key format:** must be a valid, active Anthropic key starting with `sk-ant-` from
+   [console.anthropic.com](https://console.anthropic.com). A key from OpenAI, OpenRouter,
+   Gemini, or Groq will **not** work with Anthropic's endpoint.
+3. **No quotes or whitespace:** Vercel/terminal copy-paste sometimes adds `"..."` or a
+   trailing newline. Astra strips surrounding quotes, but the key itself must be intact.
+4. **Redeploy:** on Vercel, **Project Settings → Environment Variables**, update the key and
+   then **Deployments → Redeploy** — existing deployments keep the old value.
+5. **Local:** copy `.env.example` to `.env` in the repository root, set the key, restart `uvicorn`.
+6. **Different provider or gateway:** use `ASTRA_LLM_PROVIDER=openai-compatible` with
+   `ASTRA_OPENAI_BASE_URL`, `ASTRA_OPENAI_API_KEY`, and `ASTRA_OPENAI_MODEL` (works with
+   OpenRouter, Groq, Gemini's OpenAI endpoint, OpenAI, LM Studio, vLLM), or set
+   `ASTRA_ANTHROPIC_BASE_URL` for an Anthropic-compatible gateway, or
+   `ASTRA_LLM_PROVIDER=ollama` for a local model.
+
+Optional `ASTRA_FALLBACK_PROVIDER=ollama` (or `openai-compatible`) automatically retries with a
+second provider if the primary rejects authentication or is misconfigured.
 
 ### Vercel runtime notes
 
@@ -353,10 +366,12 @@ If chat returns `401 Invalid bearer token (path: /v1/messages)`:
 ## Configuration
 See `.env.example`. Key settings:
 - `ASTRA_ASSISTANT_NAME` - assistant name (default: Astra)
-- `ASTRA_LLM_PROVIDER` - `anthropic` or `ollama`
-- `ASTRA_ANTHROPIC_API_KEY` - Claude API key
+- `ASTRA_LLM_PROVIDER` - `anthropic`, `ollama`, or `openai-compatible`
+- `ASTRA_ANTHROPIC_API_KEY` (or `ANTHROPIC_API_KEY`) - Claude API key; `ASTRA_ANTHROPIC_BASE_URL` for a gateway
 - `ASTRA_ANTHROPIC_MODEL` / `ASTRA_ANTHROPIC_FAST_MODEL` - strong/fast models
-- `ASTRA_OLLAMA_BASE_URL` / `ASTRA_OLLAMA_MODEL` - local fallback
+- `ASTRA_OPENAI_BASE_URL` / `ASTRA_OPENAI_API_KEY` / `ASTRA_OPENAI_MODEL` - OpenAI-compatible endpoint
+- `ASTRA_FALLBACK_PROVIDER` - `ollama` or `openai-compatible` fallback on auth/config failure
+- `ASTRA_OLLAMA_BASE_URL` / `ASTRA_OLLAMA_MODEL` - local model
 - `ASTRA_LLM_TEMPERATURE` / `ASTRA_LLM_MAX_TOKENS` / `ASTRA_CONTEXT_TOKEN_BUDGET` - token behavior (temperature is only sent when the installed Anthropic SDK supports it)
 - `ASTRA_PERSONA_TONE` / `ASTRA_PERSONA_INSTRUCTIONS` - AI persona/behavior customization
 - `ASTRA_REPLY_LANGUAGE` - `auto` (match the user's language) or a supported language code

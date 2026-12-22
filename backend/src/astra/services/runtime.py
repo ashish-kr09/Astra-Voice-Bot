@@ -9,7 +9,10 @@ from astra.core.audit import AuditLog
 from astra.core.orchestrator import Orchestrator
 from astra.core.permissions import PermissionManager
 from astra.llm.anthropic_provider import AnthropicProvider
+from astra.llm.base import LLMProvider
+from astra.llm.fallback import FallbackProvider
 from astra.llm.ollama_provider import OllamaProvider
+from astra.llm.openai_compatible_provider import OpenAICompatibleProvider
 from astra.logging import setup_logging
 from astra.memory.consolidation import MemoryConsolidator
 from astra.memory.embeddings import LocalHashEmbedder
@@ -72,8 +75,11 @@ class Runtime:
         )
         self.tool_executor = ToolExecutor(self.tool_registry, self.permissions, self.audit)
 
-        # LLM provider
+        # LLM provider (+ optional fallback on auth/config failure)
         self.provider = self._build_provider(settings)
+        if settings.fallback_provider:
+            fallback = self._build_provider(settings, override=settings.fallback_provider)
+            self.provider = FallbackProvider(self.provider, fallback)
 
         # Orchestrator
         self.orchestrator = Orchestrator(
@@ -88,14 +94,21 @@ class Runtime:
             consolidator=self.consolidator,
         )
 
-    def _build_provider(self, settings: Settings):
-        if settings.llm_provider == "ollama":
+    def _build_provider(self, settings: Settings, override: str | None = None) -> LLMProvider:
+        provider_name = override or settings.llm_provider
+        if provider_name == "ollama":
             return OllamaProvider(
                 base_url=settings.ollama_base_url,
                 default_model=settings.ollama_model,
                 timeout_seconds=settings.llm_timeout_seconds,
             )
-        # Default to Anthropic. Key may be empty in local/dev; calls will fail clearly.
+        if provider_name == "openai-compatible":
+            return OpenAICompatibleProvider(
+                base_url=settings.openai_base_url,
+                api_key=settings.openai_api_key,
+                default_model=settings.openai_model,
+                timeout_seconds=settings.llm_timeout_seconds,
+            )
         return AnthropicProvider(
             api_key=settings.anthropic_api_key,
             default_model=settings.anthropic_model,

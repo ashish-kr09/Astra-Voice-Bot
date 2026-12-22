@@ -25,6 +25,9 @@ async def get_settings() -> dict[str, object]:
         "persona_tone": s.persona_tone,
         "persona_instructions": s.persona_instructions,
         "reply_language": s.reply_language,
+        "anthropic_key_configured": bool(s.anthropic_api_key),
+        "openai_model": s.openai_model or None,
+        "fallback_provider": s.fallback_provider or None,
         "memory_enabled": s.memory_enabled,
         "rag_enabled": s.rag_enabled,
     }

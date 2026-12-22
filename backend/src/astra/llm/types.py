@@ -38,3 +38,11 @@ class LLMResponse:
     input_tokens: int | None = None
     output_tokens: int | None = None
     total_tokens: int | None = None
+
+
+class LLMConfigError(RuntimeError):
+    """Raised when the selected LLM provider is missing required configuration."""
+
+
+class LLMAuthError(RuntimeError):
+    """Raised when a provider rejects the supplied credentials (401/403)."""

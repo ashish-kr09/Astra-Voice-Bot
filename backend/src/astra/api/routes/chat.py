@@ -7,6 +7,7 @@ from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 
 from astra.bus.events import ChatResponse
+from astra.llm.types import LLMAuthError, LLMConfigError
 from astra.services.runtime import Runtime
 
 router = APIRouter()
@@ -92,12 +93,17 @@ async def chat_ws(ws: WebSocket) -> None:
 
 
 def _friendly_error(exc: Exception) -> tuple[int, str]:
-    if isinstance(exc, AuthenticationError):
+    if isinstance(exc, LLMConfigError):
+        return (503, str(exc))
+    if isinstance(exc, (AuthenticationError, LLMAuthError)):
         return (
             401,
-            "Anthropic rejected the API key (invalid bearer token). Set a valid "
-            "ASTRA_ANTHROPIC_API_KEY (sk-ant-...) in your environment / Vercel project "
-            f"settings and redeploy. Provider detail: {exc}",
+            "The LLM provider rejected the API key. Check that ASTRA_ANTHROPIC_API_KEY "
+            "(or ANTHROPIC_API_KEY) is a valid sk-ant-... key with no surrounding quotes "
+            "and redeploy after changing Vercel environment variables. You can also switch "
+            "to another model with ASTRA_LLM_PROVIDER=openai-compatible (plus "
+            "ASTRA_OPENAI_BASE_URL / ASTRA_OPENAI_API_KEY / ASTRA_OPENAI_MODEL) or "
+            "ASTRA_LLM_PROVIDER=ollama. Provider detail: " + str(exc),
         )
     if isinstance(exc, PermissionDeniedError):
         return (403, f"Anthropic denied access for this API key: {exc}")

@@ -46,3 +46,14 @@ def test_anthropic_base_url_setting(tmp_path: Path) -> None:
     )
     rt = Runtime(settings)
     assert rt.provider._client.base_url.host == "gateway.example.com"  # type: ignore[attr-defined]
+
+
+def test_chat_reports_actionable_config_error(tmp_path: Path) -> None:
+    settings = Settings(ASTRA_DATA_DIR=tmp_path / ".astra")
+    rt = Runtime(settings)
+    client = TestClient(create_app(rt))
+
+    res = client.post("/api/chat", json={"text": "Hello"})
+    assert res.status_code == 503
+    assert "ASTRA_ANTHROPIC_API_KEY" in res.json()["detail"]
+    assert "openai-compatible" in res.json()["detail"]

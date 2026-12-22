@@ -1,12 +1,31 @@
 from __future__ import annotations
 
+import os
 from pathlib import Path
-from typing import Literal
+from typing import Any, Literal
 
+from dotenv import dotenv_values
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, PydanticBaseSettingsSource, SettingsConfigDict
 
 from astra.core.language import SUPPORTED_LANGUAGES
+
+
+class _StandardEnvKeySource(PydanticBaseSettingsSource):
+    """Accept the conventional ANTHROPIC_API_KEY name as a low-priority fallback."""
+
+    def get_field_value(self, field: Any, field_name: str) -> tuple[Any, str, bool]:
+        return None, field_name, False
+
+    def __call__(self) -> dict[str, Any]:
+        for env_file in (".env", "../.env"):
+            path = Path(env_file)
+            if path.is_file():
+                value = dotenv_values(path).get("ANTHROPIC_API_KEY")
+                if value:
+                    return {"ASTRA_ANTHROPIC_API_KEY": value}
+        value = os.environ.get("ANTHROPIC_API_KEY")
+        return {"ASTRA_ANTHROPIC_API_KEY": value} if value else {}
 
 
 class Settings(BaseSettings):
@@ -38,9 +57,10 @@ class Settings(BaseSettings):
     )
 
     # LLM
-    llm_provider: Literal["anthropic", "ollama"] = Field(
+    llm_provider: Literal["anthropic", "ollama", "openai-compatible"] = Field(
         default="anthropic", alias="ASTRA_LLM_PROVIDER"
     )
+    # ASTRA_ANTHROPIC_API_KEY takes priority; ANTHROPIC_API_KEY is accepted as a fallback.
     anthropic_api_key: str = Field(default="", alias="ASTRA_ANTHROPIC_API_KEY")
     anthropic_base_url: str = Field(default="", alias="ASTRA_ANTHROPIC_BASE_URL")
     anthropic_model: str = Field(default="claude-sonnet-4-20250514", alias="ASTRA_ANTHROPIC_MODEL")
@@ -49,6 +69,12 @@ class Settings(BaseSettings):
     )
     ollama_base_url: str = Field(default="http://localhost:11434", alias="ASTRA_OLLAMA_BASE_URL")
     ollama_model: str = Field(default="llama3.2", alias="ASTRA_OLLAMA_MODEL")
+    openai_base_url: str = Field(default="", alias="ASTRA_OPENAI_BASE_URL")
+    openai_api_key: str = Field(default="", alias="ASTRA_OPENAI_API_KEY")
+    openai_model: str = Field(default="", alias="ASTRA_OPENAI_MODEL")
+    fallback_provider: Literal["", "ollama", "openai-compatible"] = Field(
+        default="", alias="ASTRA_FALLBACK_PROVIDER"
+    )
     llm_timeout_seconds: float = Field(default=60.0, alias="ASTRA_LLM_TIMEOUT_SECONDS")
     llm_temperature: float = Field(default=0.2, ge=0.0, le=2.0, alias="ASTRA_LLM_TEMPERATURE")
     llm_max_tokens: int = Field(default=1024, ge=64, le=8192, alias="ASTRA_LLM_MAX_TOKENS")
@@ -64,6 +90,32 @@ class Settings(BaseSettings):
         default="", max_length=2000, alias="ASTRA_PERSONA_INSTRUCTIONS"
     )
     reply_language: str = Field(default="auto", alias="ASTRA_REPLY_LANGUAGE")
+
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        return (
+            init_settings,
+            env_settings,
+            dotenv_settings,
+            file_secret_settings,
+            _StandardEnvKeySource(settings_cls),
+        )
+
+    @field_validator("anthropic_api_key", "openai_api_key", "anthropic_base_url", "openai_base_url")
+    @classmethod
+    def _clean_credentials(cls, value: str) -> str:
+        # Env var editors and copied values often add surrounding quotes or whitespace.
+        cleaned = value.strip()
+        if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in {'"', "'"}:
+            cleaned = cleaned[1:-1].strip()
+        return cleaned
 
     @field_validator("reply_language")
     @classmethod

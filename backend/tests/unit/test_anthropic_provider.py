@@ -65,7 +65,7 @@ async def test_anthropic_provider_handles_sdk_signatures(
             self.messages = messages_cls(calls)
 
     monkeypatch.setattr(anthropic_provider, "AsyncAnthropic", FakeClient)
-    provider = anthropic_provider.AnthropicProvider("test-key", "claude-test")
+    provider = anthropic_provider.AnthropicProvider("sk-ant-test", "claude-test")
     result = await provider.complete(
         [Message(role="user", content="नमस्ते")],
         temperature=0.7,
