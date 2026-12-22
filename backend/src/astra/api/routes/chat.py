@@ -38,6 +38,9 @@ async def chat(body: ChatIn) -> ChatResponse:
         tool_calls=[_to_tool_exec(tc) for tc in result.tool_calls],
         model=result.model,
         latency_ms=result.latency_ms,
+        input_tokens=result.input_tokens,
+        output_tokens=result.output_tokens,
+        total_tokens=result.total_tokens,
     )
 
 
@@ -70,6 +73,9 @@ async def chat_ws(ws: WebSocket) -> None:
                         "tool_calls": result.tool_calls,
                         "model": result.model,
                         "latency_ms": result.latency_ms,
+                        "input_tokens": result.input_tokens,
+                        "output_tokens": result.output_tokens,
+                        "total_tokens": result.total_tokens,
                     }
                 )
             except Exception as e:  # noqa: BLE001

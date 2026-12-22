@@ -36,6 +36,7 @@ body { margin: 0; background: radial-gradient(1200px 500px at 20% -10%, #163042 
 .msg-assistant { align-self: flex-start; background: #111925; border: 1px solid #223146; }
 .msg-role { font-size: 11px; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.06em; }
 .msg-text { white-space: pre-wrap; line-height: 1.5; font-size: 14px; }
+.msg-meta { font-size: 11px; color: var(--muted); margin-top: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .composer { display: flex; gap: 10px; margin-top: 14px; border-top: 1px solid var(--line); padding-top: 14px; }
 .composer input { flex: 1; background: #0c131c; color: var(--text); border: 1px solid #2a3a50; border-radius: 10px; padding: 12px 14px; font-size: 14px; outline: none; }
 .composer input:focus { border-color: #3f6d8f; }
@@ -53,4 +54,22 @@ body { margin: 0; background: radial-gradient(1200px 500px at 20% -10%, #163042 
 .muted { color: var(--muted); }
 .small { font-size: 12px; line-height: 1.5; }
 .error-banner { margin-top: 10px; padding: 10px 12px; background: #3a1d22; border: 1px solid #6a303a; color: #ffd2d2; border-radius: 10px; font-size: 13px; }
+.memory-panel { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+.memory-toggle { width: 100%; background: #101a26; color: var(--text); border: 1px solid #2c4159; border-radius: 10px; padding: 9px 12px; cursor: pointer; font-size: 13px; text-align: left; }
+.memory-toggle:hover { border-color: #46627f; }
+.memory-body { margin-top: 10px; }
+.memory-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.memory-tabs button { background: #101a26; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 12px; cursor: pointer; text-transform: capitalize; }
+.memory-tabs button.active { color: #d8fff3; border-color: #3a8a77; background: #14302c; }
+.memory-section { display: flex; flex-direction: column; gap: 8px; }
+.memory-row { position: relative; background: #0f1620; border: 1px solid #223146; border-radius: 9px; padding: 9px 62px 9px 10px; }
+.memory-row-text { font-size: 12px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+.memory-meta { color: var(--muted); font-size: 11px; margin-top: 4px; }
+.memory-delete { position: absolute; right: 8px; top: 8px; background: #2a1a20; color: #ffb9b9; border: 1px solid #5b3038; border-radius: 7px; padding: 4px 7px; font-size: 11px; cursor: pointer; }
+.memory-form { display: flex; gap: 6px; align-items: center; }
+.memory-form.stacked { flex-direction: column; align-items: stretch; }
+.memory-form input, .memory-form textarea, .memory-form select { background: #0c131c; color: var(--text); border: 1px solid #2a3a50; border-radius: 8px; padding: 8px 9px; font-size: 12px; width: 100%; outline: none; }
+.memory-form select { width: auto; }
+.memory-form button, .memory-action { background: #173c36; color: #d9fff4; border: 1px solid #2d7365; border-radius: 8px; padding: 8px 10px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.memory-form button:disabled { opacity: 0.5; cursor: default; }
 @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } .messages { min-height: 300px; } .msg { max-width: 100%; } .status-bar { flex-direction: column; align-items: flex-start; gap: 10px; } }

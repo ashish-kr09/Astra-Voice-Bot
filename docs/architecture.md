@@ -16,16 +16,22 @@ Two implementations ship in Phase 0:
 - `MemoryBus`: in-process asyncio queues, zero infra, ideal for local/dev/tests.
 - `RedisBus`: Redis pub/sub adapter for multi-process deployments.
 
-## Request lifecycle (Phase 1)
+## Request lifecycle (Phase 1 + Phase 2)
 
 1. UI sends `POST /api/chat` or WebSocket message.
-2. `Runtime` orchestrates dependency injection: settings, bus, memory, tools, permissions, audit, LLM provider.
+2. `Runtime` orchestrates dependency injection: settings, bus, memory, vector store, profile, RAG,
+   consolidator, tools, permissions, audit, LLM provider.
 3. `Orchestrator.handle()`:
    - publishes `brain.request`
    - appends user message to short-term memory
+   - builds the system prompt from the configured persona (`ASTRA_PERSONA_TONE`,
+     `ASTRA_PERSONA_INSTRUCTIONS`) and appends profile, conversation, and document recall within
+     `ASTRA_CONTEXT_TOKEN_BUDGET` (labelled as untrusted reference data)
    - chooses model via `ModelRouter`
-   - calls LLM with tool specs
+   - calls LLM with tool specs, `ASTRA_LLM_TEMPERATURE`, and `ASTRA_LLM_MAX_TOKENS`
+   - sums reported `input_tokens` / `output_tokens` across tool-calling steps
    - if tool calls: executes each via `ToolExecutor`, appends `tool` messages, loops until final text
+   - consolidates the turn into long-term memory and profile facts
    - publishes `brain.response`
 4. `ToolExecutor`:
    - checks permission tier
@@ -39,7 +45,7 @@ Two implementations ship in Phase 0:
 |---|---|---|
 | 0 | Scaffold, config, logging, event bus, CI, Docker, Makefile | Complete |
 | 1 | Text agent, tool calling, 5 tools, REST + WS API, React dashboard, tests + evals | Complete |
-| 2 | Memory service (vector/profile/RAG/consolidation) | Interfaces present; implementations in Phase 2 |
+| 2 | Memory service (SQLite vector/profile/RAG/consolidation), token accounting, persona controls | Complete; serverless deployments use ephemeral `/tmp` storage |
 | 3 | Voice pipeline | Interfaces present; adapters in Phase 3 |
 | 4 | Desktop overlay + full dashboard | Web dashboard foundation present |
 | 5 | Gmail/Calendar/Spotify, vision, proactive | Interfaces present |

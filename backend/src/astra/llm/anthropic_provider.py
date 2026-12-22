@@ -92,11 +92,19 @@ class AnthropicProvider:
                 tool_calls.append(ToolCall(id=block.id, name=block.name, arguments=args))
 
         usage = getattr(resp, "usage", None)
+        input_tokens = getattr(usage, "input_tokens", None)
+        output_tokens = getattr(usage, "output_tokens", None)
+        total = (
+            input_tokens + output_tokens
+            if isinstance(input_tokens, int) and isinstance(output_tokens, int)
+            else None
+        )
         return LLMResponse(
             text="\n".join(text_parts).strip() or None,
             tool_calls=tool_calls,
             model=resp.model,
             raw=resp,
-            input_tokens=getattr(usage, "input_tokens", None),
-            output_tokens=getattr(usage, "output_tokens", None),
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            total_tokens=total,
         )

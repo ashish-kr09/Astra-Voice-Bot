@@ -19,4 +19,11 @@ async def get_settings() -> dict[str, object]:
         "bus_backend": s.bus_backend,
         "model": s.anthropic_model if s.llm_provider == "anthropic" else s.ollama_model,
         "fast_model": s.anthropic_fast_model if s.llm_provider == "anthropic" else s.ollama_model,
+        "llm_temperature": s.llm_temperature,
+        "llm_max_tokens": s.llm_max_tokens,
+        "context_token_budget": s.context_token_budget,
+        "persona_tone": s.persona_tone,
+        "persona_instructions": s.persona_instructions,
+        "memory_enabled": s.memory_enabled,
+        "rag_enabled": s.rag_enabled,
     }

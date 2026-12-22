@@ -2,7 +2,7 @@
 
 A JARVIS-style personal AI assistant: always-on, voice-first, multimodal, with long-term memory, tool use, and the ability to take real actions on your computer and online services.
 
-**Status:** Phase 0 + Phase 1 implemented (scaffold, event bus, config/logging, text agent with tool calling, 5 core tools, tests, CI). Later phases have clean interfaces and service boundaries ready for expansion.
+**Status:** Phase 0, Phase 1, and Phase 2 implemented (scaffold, event bus, config/logging, text agent with tool calling, 5 core tools, token accounting and persona controls, durable vector memory, user profile, document RAG, consolidation, tests, CI). Later phases have clean interfaces and service boundaries ready for expansion.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fashish-kr09%2FAstra-Voice-Bot&project-name=astra-voice-bot&env=ASTRA_ANTHROPIC_API_KEY&envDescription=Claude%20API%20key%20for%20Astra%20chat)
 
@@ -67,8 +67,8 @@ flowchart LR
     Tools --> Web
     Tools --> Google
     Tools --> HA
-    Mem -->|ChromaDB/Qdrant| Mem
-    Mem -->|SQLite/Postgres| Mem
+    Mem -->|SQLite + local embeddings| Mem
+    Mem -->|SQLite profile/document index| Mem
 ```
 
 ### Service boundaries
@@ -151,10 +151,11 @@ Voice bot/
       memory/
         __init__.py
         short_term.py          # conversation buffer
-        vector_store.py        # ChromaDB/Qdrant adapter
+        embeddings.py          # deterministic offline hash embeddings
+        vector_store.py        # SQLite vector memory store
         profile_store.py       # SQLite profile/facts
         rag.py                 # document ingest + retrieval
-        consolidation.py       # nightly summarization/dedupe
+        consolidation.py       # turn consolidation, fact extraction, pruning
       audio/
         __init__.py
         service.py             # capture pipeline coordinator
@@ -210,9 +211,40 @@ Voice bot/
       styles.css
       api/client.ts
       components/Chat.tsx
+      components/MemoryPanel.tsx
       components/ToolFeed.tsx
       components/StatusBar.tsx
 ```
+
+## Phase 2: memory, RAG, tokens, and persona controls
+
+- **Short-term memory:** per-session conversation buffer (tools + assistant turns).
+- **Long-term vector memory:** SQLite-backed recall with deterministic offline `LocalHashEmbedder`
+  (no external embedding API required); explicit `remember ...` / `my name is ...` / preference
+  phrases are promoted into the user profile automatically.
+- **Document RAG:** paste text or index files from `ASTRA_DOCUMENTS_DIR`; documents are chunked,
+  embedded, and retrieved as clearly labelled reference context with prompt-injection guards.
+- **Token accounting and controls:** every chat response (REST and WebSocket) includes
+  `input_tokens`, `output_tokens`, and `total_tokens` summed across tool-calling steps, when the
+  provider reports usage. `ASTRA_LLM_MAX_TOKENS` caps generation, `ASTRA_LLM_TEMPERATURE` tunes
+  creativity, and `ASTRA_CONTEXT_TOKEN_BUDGET` limits recalled memory/document context tokens.
+  The dashboard shows these in the status bar and on assistant messages.
+- **AI persona modifications:** `ASTRA_PERSONA_TONE` (`calm`, `concise`, `warm`, `formal`,
+  `technical`, `witty`) and `ASTRA_PERSONA_INSTRUCTIONS` (up to 2000 chars) customize the system
+  prompt without editing code.
+
+Memory API endpoints:
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/memory/sessions` | List short-term session IDs |
+| `GET`/`DELETE` | `/api/memory/{session_id}` | Inspect / clear a session buffer |
+| `GET` | `/api/memory/search?q=&scope=` | Search conversation, documents, and profile |
+| `GET`/`DELETE` | `/api/memory/long-term` | List or delete vector memories |
+| `GET`/`PUT`/`DELETE` | `/api/memory/profile` | Manage durable profile facts |
+| `GET`/`POST`/`DELETE` | `/api/memory/documents` | List, ingest (`/text` or `/ingest`), delete documents |
+| `POST` | `/api/memory/consolidate` | Consolidate buffered turns and prune stale memories |
+| `GET` | `/api/settings` | Inspect active model, token limits, tone, and memory flags |
 
 ## Setup
 
@@ -269,6 +301,8 @@ FastAPI backend as a native Python ASGI serverless function at `/api/*`.
    - `ASTRA_USER_NAME` — default `User`
    - `ASTRA_ANTHROPIC_MODEL`
    - `ASTRA_ANTHROPIC_FAST_MODEL`
+   - `ASTRA_LLM_TEMPERATURE` / `ASTRA_LLM_MAX_TOKENS` / `ASTRA_CONTEXT_TOKEN_BUDGET`
+   - `ASTRA_PERSONA_TONE` / `ASTRA_PERSONA_INSTRUCTIONS`
    - `ASTRA_LOG_LEVEL`
 6. Click **Deploy**.
 
@@ -299,13 +333,17 @@ See `.env.example`. Key settings:
 - `ASTRA_ANTHROPIC_API_KEY` - Claude API key
 - `ASTRA_ANTHROPIC_MODEL` / `ASTRA_ANTHROPIC_FAST_MODEL` - strong/fast models
 - `ASTRA_OLLAMA_BASE_URL` / `ASTRA_OLLAMA_MODEL` - local fallback
+- `ASTRA_LLM_TEMPERATURE` / `ASTRA_LLM_MAX_TOKENS` / `ASTRA_CONTEXT_TOKEN_BUDGET` - token behavior
+- `ASTRA_PERSONA_TONE` / `ASTRA_PERSONA_INSTRUCTIONS` - AI persona/behavior customization
+- `ASTRA_MEMORY_ENABLED` / `ASTRA_CONSOLIDATION_ENABLED` / `ASTRA_RAG_ENABLED`
+- `ASTRA_MEMORY_TOP_K` / `ASTRA_RAG_TOP_K` / `ASTRA_RAG_CHUNK_SIZE` / `ASTRA_RAG_CHUNK_OVERLAP`
 - `ASTRA_PRIVACY_MODE` - disables cloud calls and mic
 - `ASTRA_DATA_DIR` - local data/logs/memory location
 
 ## Phase roadmap
 - [x] Phase 0: repo scaffold, config, event bus, logging, CI
 - [x] Phase 1: text-only agent with tool calling + 5 core tools
-- [ ] Phase 2: memory (short-term, long-term vector, profile) + document RAG
+- [x] Phase 2: memory (short-term, long-term vector, profile), document RAG, consolidation, token accounting, persona controls
 - [ ] Phase 3: voice pipeline (wake word, VAD, STT, TTS, streaming, barge-in)
 - [ ] Phase 4: desktop UI with orb visualizer and dashboard
 - [ ] Phase 5: Gmail/Calendar/Spotify plugins, vision, proactive engine

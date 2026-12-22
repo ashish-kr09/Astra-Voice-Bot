@@ -11,7 +11,12 @@ from astra.core.permissions import PermissionManager
 from astra.llm.anthropic_provider import AnthropicProvider
 from astra.llm.ollama_provider import OllamaProvider
 from astra.logging import setup_logging
+from astra.memory.consolidation import MemoryConsolidator
+from astra.memory.embeddings import LocalHashEmbedder
+from astra.memory.profile_store import ProfileStore
+from astra.memory.rag import RagService
 from astra.memory.short_term import ShortTermMemory
+from astra.memory.vector_store import VectorMemoryStore
 from astra.tools.builtin.notes import NotesTool
 from astra.tools.builtin.open_app import OpenAppTool
 from astra.tools.builtin.reminders import RemindersTool
@@ -35,6 +40,20 @@ class Runtime:
 
         # Core components
         self.memory = ShortTermMemory(max_messages=40)
+        self.embedder = LocalHashEmbedder()
+        self.long_term = VectorMemoryStore(settings.memory_db_file, self.embedder)
+        self.profile = ProfileStore(settings.memory_db_file)
+        self.rag = RagService(
+            self.long_term,
+            chunk_size=settings.rag_chunk_size,
+            chunk_overlap=settings.rag_chunk_overlap,
+        )
+        self.consolidator = MemoryConsolidator(
+            self.memory,
+            self.long_term,
+            self.profile,
+            enabled=settings.memory_enabled and settings.consolidation_enabled,
+        )
         self.audit = AuditLog(settings.data_dir / "audit.log")
         self.permissions = PermissionManager(
             require_confirmation_for_destructive=settings.require_confirmation_for_destructive
@@ -63,6 +82,10 @@ class Runtime:
             tools=self.tool_executor,
             memory=self.memory,
             bus=self.bus,  # type: ignore[arg-type]
+            long_term=self.long_term if settings.memory_enabled else None,
+            profile=self.profile if settings.memory_enabled else None,
+            rag=self.rag if settings.memory_enabled and settings.rag_enabled else None,
+            consolidator=self.consolidator,
         )
 
     def _build_provider(self, settings: Settings):

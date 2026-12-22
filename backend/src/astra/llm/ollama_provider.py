@@ -69,11 +69,21 @@ class OllamaProvider:
                 )
             )
 
+        input_tokens = data.get("prompt_eval_count")
+        output_tokens = data.get("eval_count")
+        total = (
+            input_tokens + output_tokens
+            if isinstance(input_tokens, int) and isinstance(output_tokens, int)
+            else None
+        )
         return LLMResponse(
             text=content.strip() if isinstance(content, str) and content.strip() else None,
             tool_calls=tool_calls,
             model=data.get("model"),
             raw=data,
+            input_tokens=input_tokens if isinstance(input_tokens, int) else None,
+            output_tokens=output_tokens if isinstance(output_tokens, int) else None,
+            total_tokens=total,
         )
 
     def _to_ollama_message(self, msg: Message) -> dict[str, Any]:

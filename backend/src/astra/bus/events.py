@@ -70,6 +70,9 @@ class ChatResponse(BaseModel):
     tool_calls: list[ToolExecutionResult] = Field(default_factory=list)
     model: str | None = None
     latency_ms: float = 0.0
+    input_tokens: int | None = None
+    output_tokens: int | None = None
+    total_tokens: int | None = None
 
 
 Role = Literal["system", "user", "assistant", "tool"]

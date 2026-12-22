@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { sendChat, type ChatResponse, type ToolCall } from '../api/client'
+import { MemoryPanel } from './MemoryPanel'
 import { ToolFeed } from './ToolFeed'
 
-type Msg = { role: 'user' | 'assistant'; text: string }
+type Msg = { role: 'user' | 'assistant'; text: string; meta?: string }
 
 export function Chat() {
   const [messages, setMessages] = useState<Msg[]>([
@@ -12,6 +13,7 @@ export function Chat() {
   const [sessionId, setSessionId] = useState<string | undefined>(undefined)
   const [busy, setBusy] = useState(false)
   const [toolCalls, setToolCalls] = useState<ToolCall[]>([])
+  const [memoryOpen, setMemoryOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   async function onSend() {
@@ -24,7 +26,12 @@ export function Chat() {
     try {
       const res: ChatResponse = await sendChat(text, sessionId)
       setSessionId(res.session_id)
-      setMessages((m) => [...m, { role: 'assistant', text: res.text }])
+      const metaParts = [
+        res.model ?? null,
+        typeof res.latency_ms === 'number' ? `${Math.round(res.latency_ms)}ms` : null,
+        typeof res.total_tokens === 'number' ? `${res.total_tokens} tok` : null
+      ].filter(Boolean)
+      setMessages((m) => [...m, { role: 'assistant', text: res.text, meta: metaParts.join(' · ') || undefined }])
       if (res.tool_calls?.length) setToolCalls((prev) => [...res.tool_calls, ...prev].slice(0, 20))
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e))
@@ -41,6 +48,7 @@ export function Chat() {
             <div key={i} className={`msg msg-${m.role}`}>
               <div className="msg-role">{m.role === 'user' ? 'You' : 'Astra'}</div>
               <div className="msg-text">{m.text}</div>
+              {m.meta ? <div className="msg-meta">{m.meta}</div> : null}
             </div>
           ))}
           {busy ? <div className="msg msg-assistant"><div className="msg-role">Astra</div><div className="msg-text muted">Thinking...</div></div> : null}
@@ -62,8 +70,9 @@ export function Chat() {
       <aside className="side-panel">
         <h3>Tool activity</h3>
         <ToolFeed toolCalls={toolCalls} />
+        <MemoryPanel open={memoryOpen} onToggle={() => setMemoryOpen((open) => !open)} />
         <p className="muted small">
-          Phase 1 dashboard: chat + tool feed. Memory browser, plugin manager, and voice visualizer land in later phases.
+          Phase 2 dashboard: chat, tool feed, and a browser for long-term memory, profile facts, and indexed documents.
         </p>
       </aside>
     </div>

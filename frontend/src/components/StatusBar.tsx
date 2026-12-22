@@ -11,6 +11,8 @@ export function StatusBar() {
   const name = (settings?.assistant_name as string) || 'Astra'
   const model = (settings?.model as string) || 'not configured'
   const privacy = settings?.privacy_mode ? 'on' : 'off'
+  const maxTokens = settings?.llm_max_tokens
+  const tone = settings?.persona_tone as string | undefined
 
   return (
     <div className="status-bar">
@@ -23,6 +25,8 @@ export function StatusBar() {
       </div>
       <div className="status-meta">
         <span className="pill">model: {model}</span>
+        <span className="pill">max tokens: {typeof maxTokens === 'number' ? maxTokens : '—'}</span>
+        {tone ? <span className="pill">tone: {tone}</span> : null}
         <span className="pill">privacy: {privacy}</span>
       </div>
     </div>
