@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from anthropic import AuthenticationError, PermissionDeniedError
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 
@@ -30,7 +31,8 @@ async def chat(body: ChatIn) -> ChatResponse:
             confirmed=body.confirmed,
         )
     except Exception as e:  # noqa: BLE001
-        raise HTTPException(status_code=500, detail=str(e)) from e
+        status, detail = _friendly_error(e)
+        raise HTTPException(status_code=status, detail=detail) from e
 
     return ChatResponse(
         session_id=result.session_id,
@@ -83,9 +85,23 @@ async def chat_ws(ws: WebSocket) -> None:
                     }
                 )
             except Exception as e:  # noqa: BLE001
-                await ws.send_json({"type": "error", "error": str(e), "session_id": session_id})
+                _, detail = _friendly_error(e)
+                await ws.send_json({"type": "error", "error": detail, "session_id": session_id})
     except WebSocketDisconnect:
         return
+
+
+def _friendly_error(exc: Exception) -> tuple[int, str]:
+    if isinstance(exc, AuthenticationError):
+        return (
+            401,
+            "Anthropic rejected the API key (invalid bearer token). Set a valid "
+            "ASTRA_ANTHROPIC_API_KEY (sk-ant-...) in your environment / Vercel project "
+            f"settings and redeploy. Provider detail: {exc}",
+        )
+    if isinstance(exc, PermissionDeniedError):
+        return (403, f"Anthropic denied access for this API key: {exc}")
+    return (500, str(exc))
 
 
 def _to_tool_exec(tc: dict[str, Any]) -> Any:

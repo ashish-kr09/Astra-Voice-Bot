@@ -42,6 +42,7 @@ class Settings(BaseSettings):
         default="anthropic", alias="ASTRA_LLM_PROVIDER"
     )
     anthropic_api_key: str = Field(default="", alias="ASTRA_ANTHROPIC_API_KEY")
+    anthropic_base_url: str = Field(default="", alias="ASTRA_ANTHROPIC_BASE_URL")
     anthropic_model: str = Field(default="claude-sonnet-4-20250514", alias="ASTRA_ANTHROPIC_MODEL")
     anthropic_fast_model: str = Field(
         default="claude-3-5-haiku-latest", alias="ASTRA_ANTHROPIC_FAST_MODEL"

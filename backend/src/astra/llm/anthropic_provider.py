@@ -14,8 +14,17 @@ log = logging.getLogger(__name__)
 class AnthropicProvider:
     name = "anthropic"
 
-    def __init__(self, api_key: str, default_model: str, timeout_seconds: float = 60.0) -> None:
-        self._client = AsyncAnthropic(api_key=api_key, timeout=timeout_seconds)
+    def __init__(
+        self,
+        api_key: str,
+        default_model: str,
+        timeout_seconds: float = 60.0,
+        base_url: str | None = None,
+    ) -> None:
+        options: dict[str, Any] = {"api_key": api_key, "timeout": timeout_seconds}
+        if base_url:
+            options["base_url"] = base_url.rstrip("/")
+        self._client = AsyncAnthropic(**options)
         self._default_model = default_model
         # Anthropic SDK 2.x (and some models/endpoints) no longer expose a
         # `temperature` parameter on messages.create(). Only forward it when

@@ -100,6 +100,7 @@ class Runtime:
             api_key=settings.anthropic_api_key,
             default_model=settings.anthropic_model,
             timeout_seconds=settings.llm_timeout_seconds,
+            base_url=settings.anthropic_base_url or None,
         )
 
     def new_session_id(self) -> str:

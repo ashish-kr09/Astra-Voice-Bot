@@ -306,7 +306,7 @@ FastAPI backend as a native Python ASGI serverless function at `/api/*`.
 2. In Vercel, choose **Add New → Project** and import that repository.
 3. Keep the repository root as the project root. Vercel will read `vercel.json`.
 4. Add this environment variable:
-   - `ASTRA_ANTHROPIC_API_KEY` — your Claude API key
+   - `ASTRA_ANTHROPIC_API_KEY` — your Claude API key (`sk-ant-...` from console.anthropic.com)
 5. Optional environment variables:
    - `ASTRA_ASSISTANT_NAME` — default `Astra`
    - `ASTRA_USER_NAME` — default `User`
@@ -327,6 +327,18 @@ vercel link
 vercel env add ASTRA_ANTHROPIC_API_KEY
 vercel --prod
 ```
+
+### Troubleshooting authentication errors
+
+If chat returns `401 Invalid bearer token (path: /v1/messages)`:
+1. Confirm `ASTRA_ANTHROPIC_API_KEY` is set to a valid, active key from
+   [console.anthropic.com](https://console.anthropic.com) and starts with `sk-ant-`.
+2. On Vercel: **Project Settings → Environment Variables**, update the key, then **Redeploy**
+   (environment changes do not apply to existing deployments).
+3. Locally: copy `.env.example` to `.env` in the repository root and set the key there, then
+   restart `uvicorn`.
+4. If using an Anthropic-compatible gateway instead of Anthropic directly, set
+   `ASTRA_ANTHROPIC_BASE_URL` to that gateway's URL.
 
 ### Vercel runtime notes
 
