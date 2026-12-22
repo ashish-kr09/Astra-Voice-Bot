@@ -345,7 +345,7 @@ See `.env.example`. Key settings:
 - `ASTRA_ANTHROPIC_API_KEY` - Claude API key
 - `ASTRA_ANTHROPIC_MODEL` / `ASTRA_ANTHROPIC_FAST_MODEL` - strong/fast models
 - `ASTRA_OLLAMA_BASE_URL` / `ASTRA_OLLAMA_MODEL` - local fallback
-- `ASTRA_LLM_TEMPERATURE` / `ASTRA_LLM_MAX_TOKENS` / `ASTRA_CONTEXT_TOKEN_BUDGET` - token behavior
+- `ASTRA_LLM_TEMPERATURE` / `ASTRA_LLM_MAX_TOKENS` / `ASTRA_CONTEXT_TOKEN_BUDGET` - token behavior (temperature is only sent when the installed Anthropic SDK supports it)
 - `ASTRA_PERSONA_TONE` / `ASTRA_PERSONA_INSTRUCTIONS` - AI persona/behavior customization
 - `ASTRA_REPLY_LANGUAGE` - `auto` (match the user's language) or a supported language code
 - `ASTRA_MEMORY_ENABLED` / `ASTRA_CONSOLIDATION_ENABLED` / `ASTRA_RAG_ENABLED`

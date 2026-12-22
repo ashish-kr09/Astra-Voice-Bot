@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import inspect
+import logging
 from typing import Any
 
 from anthropic import AsyncAnthropic
 
 from astra.llm.types import LLMResponse, Message, ToolCall, ToolSpec
+
+log = logging.getLogger(__name__)
 
 
 class AnthropicProvider:
@@ -13,6 +17,15 @@ class AnthropicProvider:
     def __init__(self, api_key: str, default_model: str, timeout_seconds: float = 60.0) -> None:
         self._client = AsyncAnthropic(api_key=api_key, timeout=timeout_seconds)
         self._default_model = default_model
+        # Anthropic SDK 2.x (and some models/endpoints) no longer expose a
+        # `temperature` parameter on messages.create(). Only forward it when
+        # the installed client actually supports it.
+        try:
+            self._supports_temperature = (
+                "temperature" in inspect.signature(self._client.messages.create).parameters
+            )
+        except (TypeError, ValueError):
+            self._supports_temperature = False
 
     async def complete(
         self,
@@ -65,9 +78,12 @@ class AnthropicProvider:
         kwargs: dict[str, Any] = {
             "model": model or self._default_model,
             "max_tokens": max_tokens,
-            "temperature": temperature,
             "messages": converted,
         }
+        if self._supports_temperature:
+            kwargs["temperature"] = temperature
+        elif abs(temperature - 0.2) > 1e-6:
+            log.warning("temperature_not_supported", extra={"temperature": temperature})
         if system_parts:
             kwargs["system"] = "\n\n".join(system_parts)
         if tools:
